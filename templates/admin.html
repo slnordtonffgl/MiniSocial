@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Admin panel</h2>
+
+  {% if can_manage_master_controls %}
+  <form method="post" action="{{ url_for('toggle_registration') }}" id="registration-toggle-form">
+    <input type="hidden" name="action" id="registration-action" value="{{ 'off' if registration_enabled else 'on' }}">
+    <button type="button" id="registration-switch" data-enabled="{{ '1' if registration_enabled else '0' }}">
+      Регистрация: {{ 'ON' if registration_enabled else 'OFF' }}
+    </button>
+  </form>
+
+  <form method="post" action="{{ url_for('create_user') }}">
+    <h3>Создать пользователя</h3>
+    <input name="username" placeholder="username" required>
+    <input name="password" type="password" placeholder="password" required>
+    <select name="role">
+      <option value="user">user</option>
+      <option value="admin">admin</option>
+    </select>
+    <button type="submit">Создать</button>
+  </form>
+  {% endif %}
+
+  <table>
+    <tr><th>ID</th><th>Username</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+    {% for user in users %}
+    <tr>
+      <td>{{ user.id }}</td>
+      <td>{{ user.username }}</td>
+      <td>{{ user.role }}</td>
+      <td>{{ user.status }}</td>
+      <td>
+        {% if user.status == 'active' %}
+          <form class="inline confirm-form" method="post" action="{{ url_for('archive_user', user_id=user.id) }}"><button>Archive</button></form>
+        {% else %}
+          <form class="inline" method="post" action="{{ url_for('restore_user', user_id=user.id) }}"><button>Restore</button></form>
+        {% endif %}
+        {% if current_user.role == 'master' %}
+        <form class="inline confirm-form" method="post" action="{{ url_for('delete_user', user_id=user.id) }}"><button>Delete</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

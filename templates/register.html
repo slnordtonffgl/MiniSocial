@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Регистрация</h2>
+  {% if registration_enabled %}
+  <form method="post" action="{{ url_for('register') }}">
+    <label>Логин <input name="username" required></label>
+    <label>Пароль <input type="password" name="password" required></label>
+    <button type="submit">Создать аккаунт</button>
+  </form>
+  {% else %}
+  <p>Регистрация отключена администратором.</p>
+  {% endif %}
+</section>
+{% endblock %}

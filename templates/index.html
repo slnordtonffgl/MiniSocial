@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="feed-head">
+  <a class="{{ 'active' if feed_type=='newest' else '' }}" href="{{ url_for('feed_newest') }}">Newest</a>
+  <a class="{{ 'active' if feed_type=='trending' else '' }}" href="{{ url_for('feed_trending') }}">Trending</a>
+</div>
+
+{% if current_user %}
+<button id="open-compose" class="fab" type="button" aria-controls="compose-modal" aria-expanded="false">+</button>
+
+<section id="compose-modal" class="modal" hidden>
+  <div class="modal-backdrop" data-close-compose></div>
+  <div class="modal-dialog">
+    <button id="close-compose" class="close-btn" type="button">×</button>
+    <h3>Новый пост</h3>
+    <form id="avatar-upload-form" method="post" action="{{ url_for('upload_avatar') }}" enctype="multipart/form-data">
+      <label>Avatar PNG 8x8: <input type="file" name="avatar" accept="image/png"></label>
+      <button type="button" id="open-avatar-editor">Редактировать 8x8</button>
+      <button type="submit">Сохранить аватар</button>
+    </form>
+    <form method="post" action="{{ url_for('create_post') }}" enctype="multipart/form-data" id="create-post-form">
+      <textarea id="compose-textarea" name="content" maxlength="{{ MAX_POST_CONTENT_LENGTH }}" placeholder="Что нового?"></textarea>
+      <div class="row">
+        <small id="compose-counter">0 / {{ MAX_POST_CONTENT_LENGTH }}</small>
+      </div>
+      <div class="row">
+        <button type="button" id="add-file">добавить файл</button>
+        <button type="button" id="add-url">добавить ссылку</button>
+        <button type="button" id="draw-image">рисовать</button>
+        <button type="button" id="emoji-toggle" aria-expanded="false" aria-label="Открыть выбор эмодзи">😊</button>
+        <input id="file-picker" type="file" accept="image/*" hidden>
+        <button type="submit">Опубликовать</button>
+      </div>
+      <div id="emoji-popover" class="emoji-popover" hidden></div>
+      <div id="gallery-builder"></div>
+    </form>
+  </div>
+</section>
+{% else %}
+<p>Для публикации и лайков войдите в систему.</p>
+{% endif %}
+
+{% for post in posts %}
+<article class="card post">
+  <header class="post-header">
+    {% if post.author_state == 'active' %}
+      {% if post.author_has_avatar and post.author_id %}
+      <img class="post-avatar" src="{{ url_for('user_avatar', user_id=post.author_id) }}" alt="" width="40" height="40" loading="lazy">
+      {% else %}
+      <div class="post-avatar post-avatar-placeholder" aria-hidden="true">
+        {% if post.display_author %}{{ post.display_author[0]|upper }}{% else %}?{% endif %}
+      </div>
+      {% endif %}
+    {% endif %}
+    <div class="post-header-text">
+      <strong>
+        {% if post.author_state in ['deleted', 'archived'] %}
+          user deleted
+        {% elif post.display_author %}
+          {{ post.display_author }}
+        {% else %}
+          unknown user
+        {% endif %}
+      </strong>
+      <br>
+      <small>{{ post.created_at }}</small>
+    </div>
+  </header>
+  <p>{{ post.content }}</p>
+  {% if post.author_state == 'active' and post.gallery %}
+  <div class="gallery" data-lightbox-gallery>
+    {% for item in post.gallery %}
+      {% if item.has_blob %}
+      <img src="{{ url_for('post_image', post_id=post.id, slot=item.position) }}" alt="img" class="gallery-thumb pixelable">
+      {% elif item.image_url %}
+      <img src="{{ item.image_url }}" alt="img" class="gallery-thumb" referrerpolicy="no-referrer">
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+  <footer class="row">
+    {% if current_user %}
+    <form method="post" action="{{ url_for('like_post', post_id=post.id) }}" class="like-form" data-post-id="{{ post.id }}">
+      <button type="submit"><span class="label">{{ 'Liked' if post.liked_by_current_user else 'Like' }}</span> (<span class="count">{{ post.likes }}</span>)</button>
+    </form>
+    {% else %}
+    <span>❤ {{ post.likes }}</span>
+    {% endif %}
+    {% if current_user and (current_user.id == post.author_id or current_user.role in ['admin', 'master']) %}
+    <form method="post" action="{{ url_for('delete_post', post_id=post.id) }}" class="confirm-form">
+      <button type="submit">Удалить</button>
+    </form>
+    {% endif %}
+    {% if feed_type == 'trending' %}
+      <small>score: {{ post.trending_score }}</small>
+    {% endif %}
+  </footer>
+</article>
+{% endfor %}
+
+<section id="lightbox" class="lightbox" hidden>
+  <div class="lightbox-backdrop" data-lightbox-close></div>
+  <div class="lightbox-content">
+    <button type="button" data-lightbox-close>×</button>
+    <button type="button" id="lightbox-prev">←</button>
+    <img id="lightbox-image" alt="preview">
+    <button type="button" id="lightbox-next">→</button>
+    <small id="lightbox-counter"></small>
+  </div>
+</section>
+{% endblock %}
